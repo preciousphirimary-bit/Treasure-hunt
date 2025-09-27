@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Emotional Intelligence Treasure Hunt — Full Game</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --primary:#0077b6;
+      --accent:#0096c7;
+      --bg:#eaf7ff;
+      --card:#ffffff;
+      --success:#2d8a4a;
+      --danger:#c0392b;
+    }
+    body{
+      margin:0;
+      font-family:Inter, system-ui, Arial, sans-serif;
+      background:var(--bg);
+      color:#073b4c;
+      padding:16px;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+    header{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+    }
+    .title{
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+    .title h1{font-size:20px;margin:0;}
+    .purpose{
+      font-size:13px;color:#05445e;opacity:.9;
+      margin-top:6px;
+    }
+
+    /* Map */
+    .map {
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-around;
+      flex-wrap:wrap;
+      margin:18px 0;
+    }
+    .node {
+      width:120px;
+      min-width:100px;
+      background:var(--card);
+      border-radius:12px;
+      padding:10px;
+      box-shadow:0 6px 18px rgba(3,37,65,0.08);
+      text-align:center;
+      cursor:pointer;
+      user-select:none;
+    }
+    .node img{width:54px;height:54px}
+    .node h3{font-size:14px;margin:8px 0 6px}
+    .node p{font-size:12px;margin:0;color:#05606b;opacity:.95}
+    .node.locked{opacity:.45;filter:grayscale(.1); cursor:not-allowed}
+    .badge {
+      display:inline-block;
+      margin-top:8px;
+      padding:4px 8px;
+      border-radius:20px;
+      background:#f1f6f9;
+      font-size:12px;
+      color:#034f4f;
+    }
+
+    /* Game area */
+    .game {
+      background:var(--card);
+      padding:14px;
+      border-radius:12px;
+      box-shadow:0 6px 20px rgba(3,37,65,0.06);
+      margin-top:12px;
+    }
+    .stage-title {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+    .questions {margin-top:12px;}
+    .question {
+      margin-bottom:10px;
+      text-align:left;
+      padding:10px;
+      border-radius:8px;
+      border:1px solid #e6f3f8;
+      background:#fbfeff;
+    }
+    .qtext{font-weight:600;margin-bottom:8px;font-size:15px}
+    .options {display:flex;flex-wrap:wrap;gap:8px}
+    .opt-btn {
+      padding:10px 12px;
+      border-radius:8px;
+      border:2px solid transparent;
+      background:var(--primary);
+      color:white;
+      font-weight:600;
+      flex:1 1 45%;
+      min-width:120px;
+      text-align:center;
+      box-shadow:none;
+    }
+    .opt-btn.small{flex:1 1 30%}
+    .opt-btn.correct{background:var(--success); border-color:rgba(0,0,0,0.05)}
+    .opt-btn.wrong{background:var(--danger); opacity:.95}
+    .opt-btn.disabled{pointer-events:none; opacity:.6}
+
+    .stage-footer{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-top:12px;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .progress {
+      height:10px;
+      background:#e6f3f8;
+      border-radius:999px;
+      overflow:hidden;
+      flex:1 1 auto;
+      min-width:120px;
+    }
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--primary),var(--accent));width:0%}
+
+    .small {font-size:13px;color:#034f4f}
+    .btn {
+      background:var(--primary);
+      color:white;
+      border:none;
+      padding:10px 14px;
+      border-radius:8px;
+      font-weight:700;
+      cursor:pointer;
+    }
+    .btn.ghost{background:#ffffff;border:2px solid var(--primary); color:var(--primary)}
+    .feedback {
+      margin-top:10px;
+      font-weight:700;
+      padding:10px;
+      border-radius:8px;
+      display:none;
+    }
+    .feedback.show{display:block}
+
+    .final-panel{
+      text-align:center;
+      padding:16px;
+      border-radius:12px;
+      background:linear-gradient(180deg,#fff,#f3fcff);
+      border:1px dashed #97d7ef;
+      margin-top:14px;
+    }
+    .final-panel .score{font-size:20px;font-weight:800;color:#034f4f}
+    /* responsive */
+    @media (max-width:640px){
+      .node{width:45%; min-width:120px}
+      .opt-btn{min-width:100px}
+      .title h1{font-size:18px}
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="title">
+    <img src="https://img.icons8.com/color/48/000000/treasure-map.png" alt="map" width="44" height="44">
+    <div>
+      <h1>Emotional Intelligence Treasure Hunt</h1>
+      <div class="purpose">Purpose: A guided treasure-hunt to build self-awareness, empathy, self-regulation, and reflection — helping nurses manage stress and prevent burnout.</div>
+    </div>
+  </div>
+
+  <div>
+    <div class="small">Progress: <span id="overallPct">0%</span></div>
+    <div style="height:8px;width:140px;background:#e6f3f8;border-radius:999px;margin-top:6px;">
+      <i id="overallBar" style="display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--primary),var(--accent));"></i>
+    </div>
+  </div>
+</header>
+
+<!-- Map nodes -->
+<section class="map" id="map">
+  <!-- nodes will be injected -->
+</section>
+
+<!-- Game container -->
+<section class="game" id="gameArea" aria-live="polite">
+  <div id="stageIntro">
+    <div class="stage-title">
+      <div>
+        <h2 id="stageName">Select a stage on the map to start</h2>
+        <div class="small" id="stageHint">Click a stage to open its questions.</div>
+      </div>
+      <div>
+        <span class="badge" id="stageBadge">Locked</span>
+      </div>
+    </div>
+    <div style="margin-top:12px">
+      <p class="small">Tip: Answer each question. You get immediate feedback. Reach the required correct answers to unlock the next stage and earn rewards.</p>
+    </div>
+  </div>
+
+  <div id="questionsArea" style="display:none">
+    <div class="stage-title">
+      <div>
+        <h2 id="stageTitleText">Stage</h2>
+        <div class="small" id="stageSub">Answer the questions below</div>
+      </div>
+      <div>
+        <span class="badge" id="stageScoreBadge">Stage score: 0 / 0</span>
+      </div>
+    </div>
+
+    <div id="questionsWrapper" class="questions"></div>
+
+    <div class="stage-footer">
+      <div style="flex:1;">
+        <div class="progress" aria-hidden="true"><i id="stageProgBar"></i></div>
+        <div class="small" style="margin-top:6px">Stage progress</div>
+      </div>
+
+      <div style="min-width:140px;text-align:right">
+        <button class="btn ghost" id="btnRestartStage" onclick="restartStage()">Restart Stage</button>
+        <button class="btn" id="btnNextStage" onclick="unlockNext()" style="display:none">Unlock next stage</button>
+      </div>
+    </div>
+
+    <div id="stageFeedback" class="feedback"></div>
+  </div>
+
+  <div id="finalArea" style="display:none">
+    <div class="final-panel" id="finalPanel">
+      <div class="score" id="finalScoreText">Final Score</div>
+      <p id="finalMsg">You earned the <strong>Mindful Nurse</strong> badge for completing the journey!</p>
+      <button class="btn" onclick="resetGame()">Play again / Review</button>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ===== DATA: stages with 5 multiple-choice questions each =====
+   Each stage has: id, name, icon, hint, requiredCorrect (threshold to unlock next), questions[]
+   Each question: text, options: [{text, correct: true/false}]
+*/
+const stages = [
+  {
+    id: 's1',
+    name: 'Self-Awareness',
+    icon: 'https://img.icons8.com/color/96/000000/brain.png',
+    hint: 'Recognize your feelings during shifts.',
+    requiredCorrect: 4,
+    questions: [
+      { q:'What is the first step in emotional intelligence?', opts:[['Self-Awareness',true],['Ignoring emotions',false],['Reacting fast',false]]},
+      { q:'Which activity builds self-awareness?', opts:[['Reflective journaling',true],['Skipping breaks',false],['Avoiding feedback',false]]},
+      { q:'Self-awareness helps you to:', opts:[['Identify stress triggers',true],['Ignore patients',false],['Work nonstop',false]]},
+      { q:'A simple awareness check during shift is to ask:', opts:[['How am I feeling right now?',true],['What must I ignore?',false],['Who to avoid?',false]]},
+      { q:'Being aware of emotions reduces:', opts:[['Impulsive reactions',true],['Empathy',false],['Resting',false]]}
+    ]
+  },
+  {
+    id: 's2',
+    name: 'Empathy',
+    icon: 'https://img.icons8.com/color/96/000000/handshake.png',
+    hint: 'Practice understanding patients’ feelings.',
+    requiredCorrect: 4,
+    questions: [
+      { q:'Empathy is:', opts:[['Understanding others’ feelings',true],['Fixing everything immediately',false],['Agreeing with everyone',false]]},
+      { q:'A good empathy skill is:', opts:[['Active listening',true],['Interrupting',false],['Dismissive tone',false]]},
+      { q:'Showing empathy often improves:', opts:[['Patient trust',true],['Distance',false],['Confusion',false]]},
+      { q:'To empathize, you should:', opts:[['Acknowledge feelings',true],['Ignore emotions',false],['Offer judgement',false]]},
+      { q:'Empathy does NOT mean:', opts:[['Solving personally every problem',true],['Connecting emotionally',false],['Listening closely',false]]}
+    ]
+  },
+  {
+    id: 's3',
+    name: 'Self-Regulation',
+    icon: 'https://img.icons8.com/color/96/000000/lotus.png',
+    hint: 'Use techniques to stay calm under pressure.',
+    requiredCorrect: 4,
+    questions: [
+      { q:'A quick self-regulation technique is:', opts:[['Deep breathing',true],['Bottling emotions',false],['Yelling',false]]},
+      { q:'Self-regulation helps you to:', opts:[['Respond calmly',true],['React impulsively',false],['Avoid care',false]]},
+      { q:'When stressed, a healthy strategy is to:', opts:[['Take a short mindful pause',true],['Keep pushing non-stop',false],['Ignore body signals',false]]},
+      { q:'Self-regulation improves:', opts:[['Decision making',true],['Confusion',false],['Isolation',false]]},
+      { q:'A good habit for staying regulated is:', opts:[['Scheduled breaks',true],['Skipping meals',false],['Working overtime only',false]]}
+    ]
+  },
+  {
+    id: 's4',
+    name: 'Reflection',
+    icon: 'https://img.icons8.com/color/96/000000/notebook.png',
+    hint: 'Turn experiences into learning with reflection.',
+    requiredCorrect: 4,
+    questions: [
+      { q:'Reflective practice leads to:', opts:[['Learning from experience',true],['Repeating mistakes',false],['Ignorance',false]]},
+      { q:'A reflective activity is:', opts:[['Journaling after a shift',true],['Avoiding feedback',false],['Working more shifts',false]]},
+      { q:'Reflection helps you to:', opts:[['Plan improvements',true],['Ignore care',false],['Work alone',false]]},
+      { q:'Peer reflection means:', opts:[['Discussing cases with colleagues',true],['Judging others',false],['Never sharing',false]]},
+      { q:'Reflection supports:', opts:[['Resilience',true],['Fatigue',false],['Neglect',false]]}
+    ]
+  },
+  {
+    id: 's5',
+    name: 'Mastery & Reward',
+    icon: 'https://img.icons8.com/color/96/000000/medal.png',
+    hint: 'Claim your badge and review progress.',
+    requiredCorrect: 0,
+    questions: [
+      { q:'Which skill strengthens all others?', opts:[['Self-Awareness',true],['Avoidance',false],['Excuses',false]]},
+      { q:'A reminder to protect wellbeing:', opts:[['Take short breaks',true],['Overwork',false],['Skip sleep',false]]},
+      { q:'A sign of burnout includes:', opts:[['Exhaustion',true],['Increased energy',false],['Better sleep',false]]},
+      { q:'Best follow-up after reflection is:', opts:[['Set one small goal',true],['Ignore insights',false],['Do nothing',false]]},
+      { q:'Your earned reward is:', opts:[['Mindful Nurse Badge',true],['Nothing',false],['More stress',false]]}
+    ]
+  }
+];
+
+/* ===== State ===== */
+let state = {
+  unlocked: {'s1': true}, // first stage open
+  completed: {},
+  stageScores: {}, // per stage correctCount
+  answersGiven: {}, // track answers per stage
+};
+
+/* ===== Generate map nodes ===== */
+const mapEl = document.getElementById('map');
+stages.forEach((st, idx) => {
+  const node = document.createElement('div');
+  node.className = 'node';
+  node.id = `node-${st.id}`;
+  node.setAttribute('role','button');
+  node.setAttribute('tabindex','0');
+  node.innerHTML = `
+    <img src="${st.icon}" alt="${st.name} icon" />
+    <h3>${st.name}</h3>
+    <p>${st.hint}</p>
+    <div class="badge" id="badge-${st.id}">${ idx===0 ? 'Start' : 'Locked'}</div>
+  `;
+  node.addEventListener('click', ()=> openStage(st.id));
+  node.addEventListener('keydown', e=>{ if(e.key==='Enter') openStage(st.id) });
+  mapEl.appendChild(node);
+  updateNodeVisual(st.id);
+});
+
+/* ===== Game functions ===== */
+function updateNodeVisual(stageId){
+  const node = document.getElementById('node-'+stageId);
+  const badge = document.getElementById('badge-'+stageId);
+  if(state.completed[stageId]){
+    node.classList.remove('locked');
+    badge.innerText = 'Complete ✅';
+  } else if(state.unlocked[stageId]){
+    node.classList.remove('locked');
+    badge.innerText = 'Unlocked';
+  } else {
+    node.classList.add('locked');
+    badge.innerText = 'Locked';
+  }
+  updateOverallProgress();
+}
+
+function openStage(stageId){
+  if(!state.unlocked[stageId]) {
+    alert('This stage is locked. Complete previous stages to unlock it.');
+    return;
+  }
+  const stIndex = stages.findIndex(s => s.id===stageId);
+  const st = stages[stIndex];
+  // show intro
+  document.getElementById('stageName').innerText = st.name;
+  document.getElementById('stageHint').innerText = st.hint;
+  document.getElementById('stageBadge').innerText = state.completed[stageId] ? 'Completed' : 'In progress';
+  document.getElementById('questionsArea').style.display = 'block';
+  document.getElementById('stageIntro').style.display = 'none';
+  document.getElementById('finalArea').style.display = 'none';
+  populateQuestions(st);
+}
+
+function populateQuestions(stage){
+  const wrapper = document.getElementById('questionsWrapper');
+  wrapper.innerHTML = '';
+  document.getElementById('stageTitleText').innerText = stage.name;
+  document.getElementById('stageScoreBadge').innerText = `Stage score: 0 / ${stage.questions.length}`;
+  document.getElementById('stageProgBar').style.width = '0%';
+  document.getElementById('btnNextStage').style.display = 'none';
+  document.getElementById('stageFeedback').classList.remove('show');
+  document.getElementById('stageFeedback').innerText = '';
+
+  // initialize answersGiven for this stage
+  state.answersGiven[stage.id] = new Array(stage.questions.length).fill(null);
+  state.stageScores[stage.id] = 0;
+
+  stage.questions.forEach((qObj, qIdx) => {
+    const qDiv = document.createElement('div');
+    qDiv.className = 'question';
+    qDiv.id = `q-${stage.id}-${qIdx}`;
+    const qText = document.createElement('div');
+    qText.className = 'qtext';
+    qText.innerText = `${qIdx+1}. ${qObj.q}`;
+    qDiv.appendChild(qText);
+
+    const optsWrap = document.createElement('div');
+    optsWrap.className = 'options';
+    // shuffle options simple
+    const opts = qObj.opts.map(o=>({t:o[0],c:o[1]})).sort(()=>Math.random()-0.5);
+    opts.forEach((o, optIdx)=> {
+      const btn = document.createElement('button');
+      btn.className = 'opt-btn';
+      btn.innerText = o.t;
+      btn.onclick = ()=> handleAnswer(stage.id, qIdx, optIdx, o.c, btn);
+      optsWrap.appendChild(btn);
+    });
+
+    qDiv.appendChild(optsWrap);
+    wrapper.appendChild(qDiv);
+  });
+
+  // scroll into view on mobile
+  document.getElementById('questionsArea').scrollIntoView({behavior:'smooth'});
+}
+
+function handleAnswer(stageId, qIdx, optIdx, isCorrect, btn){
+  const stage = stages.find(s=>s.id===stageId);
+  // disable other options for this question
+  const qDiv = document.getElementById(`q-${stageId}-${qIdx}`);
+  const opts = qDiv.querySelectorAll('.opt-btn');
+  if(state.answersGiven[stageId][qIdx] !== null){
+    // already answered - do nothing (or could allow re-answer)
+    return;
+  }
+
+  // mark as answered
+  state.answersGiven[stageId][qIdx] = {optIdx, isCorrect};
+  if(isCorrect){
+    btn.classList.add('correct');
+    state.stageScores[stageId] = (state.stageScores[stageId] || 0) + 1;
+  } else {
+    btn.classList.add('wrong');
+  }
+  // disable all options for q
+  opts.forEach(o=>o.classList.add('disabled'));
+
+  updateStageUI(stageId);
+  // show immediate tiny message
+  setTimeout(()=> {
+    if(isCorrect){
+      document.getElementById('stageFeedback').classList.add('show');
+      document.getElementById('stageFeedback').innerText = 'Nice — that was correct. Keep going!';
+    } else {
+      document.getElementById('stageFeedback').classList.add('show');
+      document.getElementById('stageFeedback').innerText = 'That choice is not correct. Try the next question.';
+    }
+  }, 200);
+}
+
+function updateStageUI(stageId){
+  const stage = stages.find(s=>s.id===stageId);
+  const scored = state.stageScores[stageId] || 0;
+  const total = stage.questions.length;
+  document.getElementById('stageScoreBadge').innerText = `Stage score: ${scored} / ${total}`;
+  const pct = Math.round((scored/total)*100);
+  document.getElementById('stageProgBar').style.width = pct + '%';
+
+  // if reached threshold to pass this stage:
+  if(scored >= stage.requiredCorrect && stage.requiredCorrect>0){
+    document.getElementById('btnNextStage').style.display = 'inline-block';
+    document.getElementById('stageFeedback').classList.add('show');
+    document.getElementById('stageFeedback').innerText = `Stage passed! Click Unlock next stage to continue.`;
+  }
+
+  // If stage is final (s5) automatically show final summary when answered all
+  if(stage.id === 's5'){
+    // check if all q answered
+    const answered = state.answersGiven['s5'].filter(x=>x!==null).length;
+    if(answered === total){
+      showFinal();
+    }
+  }
+}
+
+/* Unlock next stage: finds next stage in list and unlocks it */
+function unlockNext(){
+  // find current visible stage (by title)
+  const curName = document.getElementById('stageTitleText').innerText;
+  const curIndex = stages.findIndex(s=>s.name===curName);
+  if(curIndex < 0) return;
+  // mark current as completed
+  const curId = stages[curIndex].id;
+  state.completed[curId] = true;
+  updateNodeVisual(curId);
+
+  // unlock next if exists
+  const next = stages[curIndex+1];
+  if(next){
+    state.unlocked[next.id] = true;
+    updateNodeVisual(next.id);
+    alert(`Great! ${next.name} is now unlocked. Click its node on the map to continue.`);
+    // auto-open next
+    openStage(next.id);
+  } else {
+    // no next — all done
+    showFinal();
+  }
+  updateOverallProgress();
+}
+
+function showFinal(){
+  // calculate global score
+  let totalCorrect=0, totalQuestions=0;
+  stages.forEach(st=>{
+    const sc = state.stageScores[st.id] || 0;
+    totalCorrect += sc;
+    totalQuestions += st.questions.length;
+  });
+  const pct = Math.round((totalCorrect/totalQuestions)*100);
+  document.getElementById('finalScoreText').innerText = `You scored ${totalCorrect} / ${totalQuestions} (${pct}%)`;
+  const msg = pct >= 70 ? `Amazing! You've earned the Mindful Nurse Badge 🏅` : `Well done — reflect on the sections below and try again to improve your badge level.`;
+  document.getElementById('finalMsg').innerHTML = msg + `<br><small class="small">Treasure purpose: Build emotional skills to reduce burnout & improve patient care.</small>`;
+  // show final area
+  document.getElementById('questionsArea').style.display = 'none';
+  document.getElementById('finalArea').style.display = 'block';
+  // mark last stage completed
+  state.completed['s5'] = true;
+  updateNodeVisual('s5');
+  updateOverallProgress();
+}
+
+/* restart stage (clear answers for current visible stage) */
+function restartStage(){
+  const stName = document.getElementById('stageTitleText').innerText;
+  const st = stages.find(s=>s.name===stName);
+  if(!st) return;
+  state.answersGiven[st.id] = new Array(st.questions.length).fill(null);
+  state.stageScores[st.id] = 0;
+  populateQuestions(st);
+}
+
+/* overall progress UI */
+function updateOverallProgress(){
+  let completedCount = 0;
+  stages.forEach(s=>{
+    if(state.completed[s.id]) completedCount++;
+  });
+  const pct = Math.round((completedCount / stages.length) * 100);
+  document.getElementById('overallPct').innerText = pct + '%';
+  document.getElementById('overallBar').style.width = pct + '%';
+}
+
+/* initial update for nodes */
+stages.forEach(s=> updateNodeVisual(s.id));
+
+/* Reset / replay */
+function resetGame(){
+  state = { unlocked: {'s1': true}, completed:{}, stageScores:{}, answersGiven:{} };
+  stages.forEach(s => {
+    updateNodeVisual(s.id);
+  });
+  document.getElementById('finalArea').style.display='none';
+  document.getElementById('stageIntro').style.display='block';
+  document.getElementById('questionsArea').style.display='none';
+  document.getElementById('overallPct').innerText = '0%';
+  document.getElementById('overallBar').style.width = '0%';
+  document.getElementById('stageFeedback').classList.remove('show');
+  document.getElementById('stageFeedback').innerText = '';
+  document.getElementById('stageName').innerText = 'Select a stage on the map to start';
+  document.getElementById('stageHint').innerText = 'Click a stage to open its questions.';
+}
+</script>
+
+</body>
+</html>
